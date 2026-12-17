@@ -97,7 +97,9 @@
         models:
           - id: deepseek-v4.1-flash-1214
             name: DeepSeek V4.1 Flash 1214
-            contextWindow: 232000
+            # 330000 = OpenDesign context_budget 232000 + output 32000 + DSH headroom 65536,
+            # so the default compaction trigger lands at ~232k instead of ~134k.
+            contextWindow: 330000
             maxTokens: 32000
             input:
               - text
@@ -113,7 +115,7 @@
               supportsReasoningEffort: true
           - id: minimax-m4
             name: MiniMax M4
-            contextWindow: 232000
+            contextWindow: 330000
             maxTokens: 32000
             input:
               - text
