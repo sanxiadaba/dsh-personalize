@@ -1,0 +1,25 @@
+{
+  "name": "@local/dsh-personalize",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Personal DeepSeek Harness configuration: model routes, subagent defaults, CUA setting, and OpenDesign account failover.",
+  "exports": {
+    "./failover": "./failover.js",
+    "./failover/locale/*.json": "./failover/locale/*.json",
+    "./failover/icon": "./failover/icon.svg"
+  },
+  "files": [
+    "failover.js",
+    "cordis.patch.yml",
+    "failover/locale/*.json",
+    "failover/icon.svg",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": { "dsh": ">=0.3.0-rc.3" },
+  "license": "MIT",
+  "dsh": {
+    "bundle": { "patch": "./cordis.patch.yml" }
+  }
+}
