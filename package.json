@@ -12,6 +12,7 @@
   "files": [
     "failover.js",
     "cordis.patch.yml",
+    "credentials.example.yaml",
     "failover/locale/*.json",
     "failover/icon.svg",
     "README.md",
