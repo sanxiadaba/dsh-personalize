@@ -142,9 +142,14 @@
 - id: subagent-model-selection-settings
   name: '@deepseek-ai/dsh-tool-subagent/model-selection-settings'
   config:
-    defaultModel:
-      provider: opendesign
-      model: deepseek-v4.1-flash-1214
+    enabled: true
+    allowedModels:
+      - provider: opendesign
+        model: deepseek-v4.1-flash-1214
+      - provider: opendesign
+        model: minimax-m4
+      - provider: hy4-flash
+        model: hy4-flash
 
 - insert:
     - id: opendesign-failover
