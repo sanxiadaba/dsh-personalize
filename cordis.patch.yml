@@ -97,10 +97,8 @@
         models:
           - id: deepseek-v4.1-flash-1214
             name: DeepSeek V4.1 Flash 1214
-            # 330000 = OpenDesign context_budget 232000 + output 32000 + DSH headroom 65536,
-            # so the default compaction trigger lands at ~232k instead of ~134k.
-            contextWindow: 330000
-            maxTokens: 32000
+            contextWindow: 512000
+            maxTokens: 128000
             input:
               - text
               - image
@@ -115,8 +113,8 @@
               supportsReasoningEffort: true
           - id: minimax-m4
             name: MiniMax M4
-            contextWindow: 330000
-            maxTokens: 32000
+            contextWindow: 512000
+            maxTokens: 128000
             input:
               - text
               - image
@@ -138,7 +136,7 @@
   name: '@deepseek-ai/dsh-agent-default-model'
   config:
     provider: opendesign
-    model: minimax-m4
+    model: deepseek-v4.1-flash-1214
     reasoningEffort: high
 
 - id: subagent-model-selection-settings

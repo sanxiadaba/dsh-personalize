@@ -10,15 +10,18 @@ it contains **no secrets**.
   - `hy4-flash` (Anthropic-compatible)
   - `minimax` — MiniMax M4 via the official Anthropic-compatible endpoint
   - `opendesign` — OpenAI-compatible gateway with two models:
-    - `deepseek-v4.1-flash-1214` (default reasoning `high`)
-    - `minimax-m4`
-- **Default model** (`@deepseek-ai/dsh-agent-default-model`): `opendesign / minimax-m4`
-- **Subagent default** (`model-selection-settings`): `opendesign / deepseek-v4.1-flash-1214`
+    - `deepseek-v4.1-flash-1214` — default model, reasoning `high`, 512k context / 128k output
+    - `minimax-m4` — 512k context / 128k output
+- **Default model** (`@deepseek-ai/dsh-agent-default-model`): `opendesign / deepseek-v4.1-flash-1214`, `reasoningEffort: high`
+- **Subagents** (`model-selection-settings`): inherit the parent model by default;
+  model selection is enabled with `opendesign/deepseek-v4.1-flash-1214`,
+  `opendesign/minimax-m4`, and `hy4-flash/hy4-flash` allowed
 - **Computer use disabled** (`ui-cua`): `enabled: false`
 - **Permission preset**: `danger-full-access` by default
 - **Failover plugin** (`failover.js`): when the active OpenDesign account runs
   out of quota, automatically switch to the other account and retry in the
-  same turn.
+  same turn; when both accounts are exhausted, move the agent to
+  `hy4-flash` with `high` reasoning effort and continue in a fresh turn.
 
 ## Secrets / credentials
 
