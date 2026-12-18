@@ -18,10 +18,11 @@ it contains **no secrets**.
   `opendesign/minimax-m4`, and `hy4-flash/hy4-flash` allowed
 - **Computer use disabled** (`ui-cua`): `enabled: false`
 - **Permission preset**: `danger-full-access` by default
-- **Failover plugin** (`failover.js`): when the active OpenDesign account runs
-  out of quota, automatically switch to the other account and retry in the
-  same turn; when both accounts are exhausted, move the agent to
-  `hy4-flash` with `high` reasoning effort and continue in a fresh turn.
+- **Failover plugin** (`failover.js`): OpenDesign has a 3-account key pool
+  (`OPENDESIGN_KEY_A` → `B` → `C` → `A`). When the active account runs out of
+  quota, the plugin rotates to the next account and retries in the same turn.
+  When all accounts are exhausted, it moves the agent to `hy4-flash` with
+  `high` reasoning effort and continues in a fresh turn.
 
 ## Secrets / credentials
 
@@ -34,8 +35,9 @@ Required refs (see `credentials.example.yaml`):
 - `HY4_FLASH_API_KEY`
 - `APIZH_API_KEY`
 - `MINIMAX_M4_API_KEY`
-- `OPENDESIGN_API_KEY` — active pointer, must equal one of the two source keys
-- `OPENDESIGN_KEY_A`, `OPENDESIGN_KEY_B` — the two OpenDesign account keys
+- `OPENDESIGN_API_KEY` — active pointer, must equal one of the source keys
+- `OPENDESIGN_KEY_A`, `OPENDESIGN_KEY_B`, `OPENDESIGN_KEY_C` — the three
+  OpenDesign account keys, rotated in that order
 
 ## Install / update
 
