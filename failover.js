@@ -28,7 +28,6 @@ const ACTIVE_REF = 'OPENDESIGN_API_KEY'
 /** Immutable source refs holding the account keys, in rotation order. */
 const SOURCE_REFS = ['OPENDESIGN_KEY_A', 'OPENDESIGN_KEY_B', 'OPENDESIGN_KEY_C']
 const TRIGGER_CODES = new Set(['quota', 'account_quota', 'invalid_credential'])
-const MAX_ACCOUNT_SWITCHES_PER_TURN = SOURCE_REFS.length - 1
 
 /** Route the agent continues on once all OpenDesign accounts are exhausted. */
 const FALLBACK = Object.freeze({
@@ -52,51 +51,72 @@ function retryMessage() {
 }
 
 export function apply(ctx) {
-  let switches = 0
+  // Per-agent failover state: the account key values already tried in the
+  // current turn. Keyed by Agent so one agent's claim cannot reset another's
+  // failover budget (concurrent sessions/subagents).
+  const agentStates = new WeakMap()
 
-  // A new user message starts a fresh failover budget.
-  ctx.on('agent/inbox/claimed', () => { switches = 0 })
+  function stateOf(agent) {
+    let state = agentStates.get(agent)
+    if (state === undefined) {
+      state = { turn: -1, tried: new Set() }
+      agentStates.set(agent, state)
+    }
+    return state
+  }
+
+  // A new turn for this agent starts a fresh failover budget.
+  ctx.on('agent/inbox/claimed', ({ agent, turn }) => {
+    const state = stateOf(agent)
+    if (state.turn !== turn) {
+      state.turn = turn
+      state.tried.clear()
+    }
+  })
 
   ctx.on('agent/request-error', async ({ agent, provider, failure, signal }, next) => {
     if (provider !== PROVIDER) return next()
     if (signal?.aborted) return next()
     if (!TRIGGER_CODES.has(lower(failure?.code))) return next()
 
-    // Stage 1: let the other OpenDesign account cover this failure.
-    if (switches < MAX_ACCOUNT_SWITCHES_PER_TURN) {
-      try {
-        const [active, ...sources] = await Promise.all([
-          ctx.credentials.resolve(ACTIVE_REF),
-          ...SOURCE_REFS.map(ref => ctx.credentials.resolve(ref)),
-        ])
-        const activeValue = active?.value
-        const candidates = sources
-          .map(source => source?.value)
-          .filter(value => typeof value === 'string' && value.length > 0)
-        if (typeof activeValue !== 'string' || candidates.length === 0) return next()
+    const state = stateOf(agent)
 
-        const current = candidates.indexOf(activeValue)
-        const target = current === -1
-          ? candidates[0]
-          : candidates[(current + 1) % candidates.length]
-        if (target !== activeValue) {
-          await ctx.credentials.set(ACTIVE_REF, target)
-          switches += 1
-          ctx.logger?.info?.('[opendesign-failover] switched account after ' + failure.code)
-          return { kind: 'retry' }
-        }
-      } catch (error) {
-        // Credential I/O is best-effort: never turn a provider failure into a
-        // hard plugin error. Delegate so the normal failure path still runs.
-        ctx.logger?.warn?.('[opendesign-failover] switch failed: '
-          + (error?.message ?? String(error)))
-        return next()
+    // Stage 1: rotate to the next account not yet tried this turn.
+    try {
+      const [active, ...sources] = await Promise.all([
+        ctx.credentials.resolve(ACTIVE_REF),
+        ...SOURCE_REFS.map(ref => ctx.credentials.resolve(ref)),
+      ])
+      const activeValue = active?.value
+      const candidates = sources
+        .map(source => source?.value)
+        .filter(value => typeof value === 'string' && value.length > 0)
+      if (typeof activeValue !== 'string' || candidates.length === 0) return next()
+
+      state.tried.add(activeValue)
+      const current = candidates.indexOf(activeValue)
+      let target
+      for (let i = 1; i <= candidates.length; i += 1) {
+        const candidate = candidates[(current + i + candidates.length) % candidates.length]
+        if (!state.tried.has(candidate)) { target = candidate; break }
       }
+      if (target !== undefined && target !== activeValue) {
+        await ctx.credentials.set(ACTIVE_REF, target)
+        ctx.logger?.info?.('[opendesign-failover] switched account after ' + failure.code)
+        return { kind: 'retry' }
+      }
+    } catch (error) {
+      // Credential I/O is best-effort: never turn a provider failure into a
+      // hard plugin error. Delegate so the normal failure path still runs.
+      ctx.logger?.warn?.('[opendesign-failover] switch failed: '
+        + (error?.message ?? String(error)))
+      return next()
     }
 
-    // Stage 2: both accounts are exhausted → continue on hy4-flash (high).
+    // Stage 2: all accounts are exhausted → continue on hy4-flash (high).
     try {
       agent.model.select(FALLBACK)
+      state.tried.clear()
       const resume = () => {
         try {
           agent.followup(retryMessage())
